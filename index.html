@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Фитнес как Dolingo</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 500px;
+      padding: 20px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .muscle-groups, .difficulty-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 30px;
+    }
+
+    .muscle-groups button, .difficulty-options button {
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+    }
+
+    .tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+      margin-top: 30px;
+    }
+
+    .level {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: lightgray;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .level.locked {
+      background: #d1d5db;
+      cursor: default;
+    }
+
+    .level.unlocked {
+      background: #10b981;
+      color: white;
+    }
+
+    .level.done {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .workout-screen {
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    .workout-screen button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* Кнопка "Назад" */
+    .back-button {
+      background: #f87171;
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Фитнес-Тренировки</h1>
+
+  <!-- Выбор группы мышц -->
+  <div id="muscle-screen" class="screen active">
+    <h2>Выбери группу мышц</h2>
+    <div class="muscle-groups">
+      <button onclick="chooseMuscle('arms')">Руки</button>
+      <button onclick="chooseMuscle('legs')">Ноги</button>
+      <button onclick="chooseMuscle('core')">Корпус</button>
+    </div>
+  </div>
+
+  <!-- Выбор сложности -->
+  <div id="difficulty-screen" class="screen">
+    <h2>Выбери сложность</h2>
+    <div class="difficulty-options">
+      <button onclick="startTree('easy')">Легко</button>
+      <button onclick="startTree('medium')">Средне</button>
+      <button onclick="startTree('hard')">Сложно</button>
+    </div>
+    <button class="back-button" onclick="showScreen('muscle-screen')">Назад</button>
+  </div>
+
+  <!-- Дерево уровней -->
+  <div id="tree-screen" class="screen">
+    <h2 id="tree-title">Уровни</h2>
+    <div class="tree" id="level-tree"></div>
+    <button class="back-button" onclick="showScreen('difficulty-screen')">Назад</button>
+  </div>
+
+  <!-- Тренировка -->
+  <div id="workout-screen" class="screen">
+    <div class="workout-screen">
+      <h2 id="exercise-name"></h2>
+      <p id="exercise-desc"></p>
+      <button onclick="nextExercise()">Готово</button>
+    </div>
+  </div>
+
+  <script>
+    const programs = {
+      arms: {
+        easy: [
+          [ { name: "Отжимания", desc: "10 раз" }, { name: "Разгибание рук", desc: "12 раз" } ],
+          [ { name: "Гантели вверх", desc: "10 раз" }, { name: "Трицепс на скамье", desc: "8 раз" } ],
+          [ { name: "Алмазные отжимания", desc: "15 раз" }, { name: "Французский жим", desc: "10 раз" } ]
+        ],
+        medium: [
+          [ { name: "Отжимания с узким хватом", desc: "12 раз" }, { name: "Бицепс гантели", desc: "10 раз" } ],
+          [ { name: "Трицепс на скамье", desc: "12 раз" }, { name: "Подтягивания", desc: "10 раз" } ],
+          [ { name: "Французский жим", desc: "10 раз" }, { name: "Гантели вверх", desc: "12 раз" } ]
+        ],
+        hard: [
+          [ { name: "Алмазные отжимания", desc: "15 раз" }, { name: "Французский жим", desc: "10 раз" } ],
+          [ { name: "Подтягивания", desc: "12 раз" }, { name: "Трицепс на скамье", desc: "15 раз" } ],
+          [ { name: "Отжимания на кольцах", desc: "10 раз" }, { name: "Бицепс с гантелями", desc: "12 раз" } ]
+        ]
+      },
+      legs: {
+        easy: [
+          [ { name: "Приседания", desc: "15 раз" }, { name: "Выпады", desc: "10 на каждую ногу" } ],
+          [ { name: "Приседания с гантелями", desc: "12 раз" }, { name: "Статика у стены", desc: "30 секунд" } ],
+          [ { name: "Пистолетик", desc: "5 на каждую ногу" }, { name: "Болгарские выпады", desc: "10 на каждую ногу" } ]
+        ],
+        medium: [
+          [ { name: "Прыжки из приседа", desc: "12 раз" }, { name: "Статика у стены", desc: "30 сек" } ],
+          [ { name: "Болгарские выпады", desc: "10 на каждую ногу" }, { name: "Пистолетик", desc: "5 на каждую ногу" } ],
+          [ { name: "Выпады с гантелями", desc: "15 на каждую ногу" }, { name: "Прыжки с шагом", desc: "10 на каждую ногу" } ]
+        ],
+        hard: [
+          [ { name: "Пистолетик", desc: "6 на каждую ногу" }, { name: "Болгарские выпады", desc: "12 на ногу" } ],
+          [ { name: "Приседания с гантелями", desc: "15 раз" }, { name: "Выпады на одной ноге", desc: "12 раз" } ],
+          [ { name: "Приседания с жимом", desc: "20 раз" }, { name: "Махи ногами с нагрузкой", desc: "15 раз на каждую ногу" } ]
+        ]
+      },
+      core: {
+        easy: [
+          [ { name: "Планка", desc: "30 секунд" }, { name: "Скручивания", desc: "20 раз" } ],
+          [ { name: "Ножницы", desc: "20 секунд" }, { name: "Обратные скручивания", desc: "15 раз" } ],
+          [ { name: "Планка с подъёмом ноги", desc: "30 секунд" }, { name: "Косые скручивания", desc: "20 раз" } ]
+        ],
+        medium: [
+          [ { name: "Планка с подъёмом руки", desc: "30 сек" }, { name: "Русский твист", desc: "20 раз" } ],
+          [ { name: "Косые скручивания", desc: "20 раз" }, { name: "Скручивания с гантелей", desc: "15 раз" } ],
+          [ { name: "Планка на локтях", desc: "30 секунд" }, { name: "Планка с подъёмом ноги", desc: "30 секунд" } ]
+        ],
+        hard: [
+          [ { name: "Скручивания с подъемом ног", desc: "20 раз" }, { name: "Планка с подъемом руки", desc: "40 сек" } ],
+          [ { name: "Ножницы", desc: "30 сек" }, { name: "Русский твист с гантелей", desc: "30 раз" } ],
+          [ { name: "Планка на локтях с поднятием ноги", desc: "30 сек" }, { name: "Косые скручивания", desc: "25 раз" } ]
+        ]
+      }
+    };
+
+    let selectedGroup = "";
+    let selectedDifficulty = "";
+    let currentLevel = 0;
+    let currentExercise = 0;
+    let currentWorkout = [];
+
+    function chooseMuscle(group) {
+      selectedGroup = group;
+      showScreen("difficulty-screen");
+    }
+
+    function startTree(difficulty) {
+      selectedDifficulty = difficulty;
+      currentLevel = 0;
+      showScreen("tree-screen");
+      renderTree();
+    }
+
+    function renderTree() {
+      const tree = document.getElementById("level-tree");
+      tree.innerHTML = "";
+      const levels = programs[selectedGroup][selectedDifficulty];
+
+      levels.forEach((_, index) => {
+        const div = document.createElement("div");
+        div.className = "level";
+
+        if (index < currentLevel) {
+          div.classList.add("done");
+        } else if (index === currentLevel) {
+          div.classList.add("unlocked");
+          div.onclick = () => startWorkout(index);
+        } else {
+          div.classList.add("locked");
+        }
+
+        div.textContent = index + 1;
+        tree.appendChild(div);
+      });
+    }
+
+    function startWorkout(levelIdx) {
+      currentWorkout = programs[selectedGroup][selectedDifficulty][levelIdx];
+      currentExercise = 0;
+      showScreen("workout-screen");
+      showExercise();
+    }
+
+    function showExercise() {
+      const ex = currentWorkout[currentExercise];
+      document.getElementById("exercise-name").textContent = ex.name;
+      document.getElementById("exercise-desc").textContent = ex.desc;
+    }
+
+    function nextExercise() {
+      currentExercise++;
+      if (currentExercise < currentWorkout.length) {
+        showExercise();
+      } else {
+        currentLevel++;
+        showScreen("tree-screen");
+        renderTree();
+      }
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+  </script>
+</body>
+</html>
